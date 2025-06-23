@@ -3,7 +3,7 @@ require('dotenv').config();
 const cors = require('cors');
 const port = process.env.PORT || 3000;
 const app = express();
-const { MongoClient, ServerApiVersion } = require('mongodb');
+const { MongoClient, ServerApiVersion, ObjectId } = require('mongodb');
 
 // Middleware
 app.use(cors());
@@ -34,9 +34,15 @@ async function run() {
       roomData.rating = parseInt(rating);
 
       const result = await roomCollection.insertOne(roomData);
-      console.log(result);
 
       res.status(201).send({ ...result, message: 'wow its here' });
+    });
+
+    app.get('/rooms/:id', async (req, res) => {
+      const id = req.params.id;
+      const query = { _id: new ObjectId(id) };
+      const result = await roomCollection.findOne(query);
+      res.send(result);
     });
 
     await client.db('admin').command({ ping: 1 });
