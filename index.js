@@ -28,6 +28,14 @@ async function run() {
       res.send(allRooms);
     });
 
+    app.get('/my-rooms', async (req, res) => {
+      const email = req.query.email;
+      if (!email) return res.status(400).send({ message: 'Email required' });
+      const query = { hr_email: email };
+      const result = await roomCollection.find(query).toArray();
+      res.send(result);
+    });
+
     app.post('/add-room', async (req, res) => {
       const roomData = req.body;
 
@@ -50,6 +58,31 @@ async function run() {
     app.post('/order', async (req, res) => {
       const order = req.body;
       const result = await ordersCollection.insertOne(order);
+      res.send(result);
+    });
+
+    app.get('/orders', async (req, res) => {
+      const { email, id } = req.query;
+      console.log(id);
+
+      if (!email && !id) {
+        return res
+          .status(400)
+          .send({ message: 'Provide email or id in query' });
+      }
+
+      const query = {};
+
+      if (email) {
+        query.email = email;
+      }
+
+      if (id) {
+        query.roomId = id;
+      }
+
+      const result = await ordersCollection.find(query).toArray();
+
       res.send(result);
     });
 
