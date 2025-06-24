@@ -21,6 +21,7 @@ async function run() {
   try {
     const database = client.db('hotel-booking');
     const roomCollection = database.collection('rooms');
+    const ordersCollection = database.collection('orders');
 
     app.get('/rooms', async (req, res) => {
       const allRooms = await roomCollection.find().toArray();
@@ -42,6 +43,13 @@ async function run() {
       const id = req.params.id;
       const query = { _id: new ObjectId(id) };
       const result = await roomCollection.findOne(query);
+      res.send(result);
+    });
+
+    // insert order
+    app.post('/order', async (req, res) => {
+      const order = req.body;
+      const result = await ordersCollection.insertOne(order);
       res.send(result);
     });
 
