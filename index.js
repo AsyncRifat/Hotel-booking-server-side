@@ -54,6 +54,14 @@ async function run() {
       res.send(result);
     });
 
+    // delete
+    app.delete('/room-delete/:id', async (req, res) => {
+      const id = req.params.id;
+      const query = { _id: new ObjectId(id) };
+      const result = await roomCollection.deleteOne(query);
+      res.send(result);
+    });
+
     // insert order
     app.post('/order', async (req, res) => {
       const order = req.body;
@@ -63,7 +71,6 @@ async function run() {
 
     app.get('/orders', async (req, res) => {
       const { email, id } = req.query;
-      console.log(id);
 
       if (!email && !id) {
         return res
@@ -72,11 +79,9 @@ async function run() {
       }
 
       const query = {};
-
       if (email) {
         query.email = email;
       }
-
       if (id) {
         query.roomId = id;
       }
