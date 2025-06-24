@@ -22,10 +22,28 @@ async function run() {
     const database = client.db('hotel-booking');
     const roomCollection = database.collection('rooms');
     const ordersCollection = database.collection('orders');
+    const reviewsCollection = database.collection('reviews');
 
     app.get('/rooms', async (req, res) => {
-      const allRooms = await roomCollection.find().toArray();
-      res.send(allRooms);
+      const { sort, limit } = req.query;
+      const query = {};
+      let cursor = roomCollection.find(query);
+      if (sort === 'rating') {
+        cursor = cursor.sort({ rating: -1 });
+      }
+      if (limit) {
+        cursor = cursor.limit(parseInt(limit));
+      }
+      cursor
+        .toArray()
+        .then(result => res.send(result))
+        .catch(() =>
+          res.status(500).send({ error: 'Failed to fetch recipes' })
+        );
+
+      // const allRooms = await roomCollection.find().toArray();
+      
+      // res.send(allRooms);
     });
 
     app.get('/my-rooms', async (req, res) => {
@@ -68,6 +86,24 @@ async function run() {
         updatedDoc,
         options
       );
+      res.send(result);
+    });
+
+    // update applications
+    app.patch('/review/:id', async (req, res) => {
+      const id = req.params.id;
+      const { rating } = req.body;
+
+      console.log(id);
+      console.log(rating);
+
+      const filter = { _id: new ObjectId(id) };
+      const updatedDoc = {
+        $set: {
+          rating: req.body.rating,
+        },
+      };
+      const result = await roomCollection.updateOne(filter, updatedDoc);
       res.send(result);
     });
 
@@ -115,6 +151,13 @@ async function run() {
       const result = await ordersCollection.deleteOne(query);
       res.send(result);
     });
+
+    // for review
+    // app.post('/review', async (req, res) => {
+    //   const review = req.body;
+    //   const result = await reviewsCollection.insertOne(review);
+    //   res.send(result);
+    // });
 
     await client.db('admin').command({ ping: 1 });
     console.log(
