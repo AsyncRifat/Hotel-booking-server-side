@@ -7,7 +7,12 @@ const { MongoClient, ServerApiVersion, ObjectId } = require('mongodb');
 const { getAuth } = require('firebase-admin/auth');
 
 // Initialize Firebase Admin
-const serviceAccount = require('./serviceAccountKey.json');
+
+const decoded = Buffer.from(process.env.FB_SERVICE_KEY, 'base64').toString(
+  'utf8'
+);
+
+const serviceAccount = JSON.parse(decoded);
 admin.initializeApp({
   credential: admin.credential.cert(serviceAccount),
 });
@@ -174,7 +179,7 @@ async function run() {
       if (id) {
         query.roomId = id;
       }
-      console.log(id, 'rifat details er jonno');
+      // console.log(id, 'rifat details er jonno');
       const result = await ordersCollection.find(query).toArray();
       res.send(result);
     });
@@ -231,7 +236,7 @@ async function run() {
       res.send(matchedReviews);
     });
 
-    await client.db('admin').command({ ping: 1 });
+    // await client.db('admin').command({ ping: 1 });
     console.log(
       'Pinged your deployment. You successfully connected to MongoDB!'
     );
