@@ -1,13 +1,47 @@
 const express = require('express');
-require('dotenv').config();
 const cors = require('cors');
-const port = process.env.PORT || 3000;
-const app = express();
+require('dotenv').config();
+
+const admin = require('firebase-admin');
 const { MongoClient, ServerApiVersion, ObjectId } = require('mongodb');
+const { getAuth } = require('firebase-admin/auth');
+
+// Initialize Firebase Admin
+const serviceAccount = require('./serviceAccountKey.json');
+admin.initializeApp({
+  credential: admin.credential.cert(serviceAccount),
+});
+
+// Express App Setup
+const app = express();
+const port = process.env.PORT || 3000;
 
 // Middleware
 app.use(cors());
 app.use(express.json());
+
+// token verification
+const jwtVerifyToken = async (req, res, next) => {
+  const authHeader = req.headers.authorization;
+
+  if (!authHeader || !authHeader.startsWith('Bearer ')) {
+    return res.status(401).send({ message: 'Unauthorized access' });
+  }
+  const token = authHeader.split(' ')[1];
+  if (!token) {
+    return res.status(401).send({ message: 'Unauthorized access' });
+  }
+  try {
+    const decoded = await getAuth().verifyIdToken(token);
+    console.log('inside the token', decoded);
+
+    req.decodedEmail = decoded.email;
+    next();
+  } catch (error) {
+    console.log(error);
+    return res.status(401).send({ message: 'Unauthorized access' });
+  }
+};
 
 // Create a MongoClient with a MongoClientOptions object to set the Stable API version
 const client = new MongoClient(process.env.MONGODB_URI, {
@@ -133,25 +167,35 @@ async function run() {
       res.send(result);
     });
 
-    app.get('/orders', async (req, res) => {
-      const { email, id } = req.query;
-
-      if (!email && !id) {
-        return res
-          .status(400)
-          .send({ message: 'Provide email or id in query' });
-      }
+    app.get('/details-room', async (req, res) => {
+      const id = req.query.id;
 
       const query = {};
-      if (email) {
-        query.email = email;
-      }
       if (id) {
         query.roomId = id;
       }
-
+      console.log(id, 'rifat details er jonno');
       const result = await ordersCollection.find(query).toArray();
+      res.send(result);
+    });
 
+    app.get('/orders', jwtVerifyToken, async (req, res) => {
+      const decodedEmail = req.decodedEmail;
+      // console.log('email from JWT token ---->', decodedEmail);
+
+      const { email } = req.query;
+      // console.log('email from params ---->', email);
+      if (!email) {
+        return res.status(400).send({ message: 'Email is required in query' });
+      }
+
+      // token verify
+      if (decodedEmail !== email) {
+        return res.status(403).send({ message: 'forbidden access' });
+      }
+
+      const query = { email };
+      const result = await ordersCollection.find(query).toArray();
       res.send(result);
     });
 
