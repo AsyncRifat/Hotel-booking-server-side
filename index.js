@@ -38,7 +38,7 @@ const jwtVerifyToken = async (req, res, next) => {
   }
   try {
     const decoded = await getAuth().verifyIdToken(token);
-    console.log('inside the token', decoded);
+    // console.log('inside the token', decoded);
 
     req.decodedEmail = decoded.email;
     next();
