@@ -40,10 +40,6 @@ async function run() {
         .catch(() =>
           res.status(500).send({ error: 'Failed to fetch recipes' })
         );
-
-      // const allRooms = await roomCollection.find().toArray();
-      
-      // res.send(allRooms);
     });
 
     app.get('/my-rooms', async (req, res) => {
@@ -57,9 +53,6 @@ async function run() {
     app.post('/add-room', async (req, res) => {
       const roomData = req.body;
 
-      const rating = roomData.rating;
-      roomData.rating = parseInt(rating);
-
       const result = await roomCollection.insertOne(roomData);
 
       res.status(201).send({ ...result, message: 'wow its here' });
@@ -68,8 +61,27 @@ async function run() {
     app.get('/rooms/:id', async (req, res) => {
       const id = req.params.id;
       const query = { _id: new ObjectId(id) };
-      const result = await roomCollection.findOne(query);
-      res.send(result);
+
+      const room = await roomCollection.findOne(query);
+
+      if (!room) {
+        return res.status(404).send({ error: 'Room not found' });
+      }
+
+      if (Array.isArray(room.rating)) {
+        const ratings = room.rating;
+        const total = ratings.reduce((sum, val) => sum + val, 0);
+        const average =
+          ratings.length > 0 ? (total / ratings.length).toFixed(1) : 0;
+
+        room.averageRating = parseFloat(average);
+        room.totalReview = ratings.length;
+      } else {
+        room.averageRating = 0;
+        room.totalReview = 0;
+      }
+
+      res.send(room);
     });
 
     // update
@@ -89,20 +101,19 @@ async function run() {
       res.send(result);
     });
 
-    // update applications
+    // update review count
     app.patch('/review/:id', async (req, res) => {
       const id = req.params.id;
       const { rating } = req.body;
 
-      console.log(id);
-      console.log(rating);
-
       const filter = { _id: new ObjectId(id) };
+
       const updatedDoc = {
-        $set: {
-          rating: req.body.rating,
+        $push: {
+          rating: rating,
         },
       };
+
       const result = await roomCollection.updateOne(filter, updatedDoc);
       res.send(result);
     });
@@ -153,11 +164,28 @@ async function run() {
     });
 
     // for review
-    // app.post('/review', async (req, res) => {
-    //   const review = req.body;
-    //   const result = await reviewsCollection.insertOne(review);
-    //   res.send(result);
-    // });
+    app.post('/set-review', async (req, res) => {
+      const review = req.body;
+
+      // console.log(review);
+
+      const result = await reviewsCollection.insertOne(review);
+      res.send(result);
+    });
+
+    app.get('/customer-review/:id', async (req, res) => {
+      const id = req.params.id;
+
+      const allReviews = await reviewsCollection.find().toArray();
+      // console.log('All Reviews:', allReviews);
+
+      // console.log(id);
+
+      const matchedReviews = allReviews.filter(review => review.roomId === id);
+
+      // console.log(matchedReviews);
+      res.send(matchedReviews);
+    });
 
     await client.db('admin').command({ ping: 1 });
     console.log(
