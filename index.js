@@ -1,6 +1,6 @@
+require('dotenv').config();
 const express = require('express');
 const cors = require('cors');
-require('dotenv').config();
 
 const admin = require('firebase-admin');
 const { MongoClient, ServerApiVersion, ObjectId } = require('mongodb');

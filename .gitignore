@@ -1,4 +1,5 @@
 node_modules
-serviceAccountKey.json
 .env
 .vercel
+serviceAccountKey.json
+serviceKeyConverter.js
