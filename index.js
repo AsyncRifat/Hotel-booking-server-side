@@ -59,14 +59,15 @@ const client = new MongoClient(process.env.MONGODB_URI, {
 async function run() {
   try {
     const database = client.db('hotel-booking');
+    const hotelCollection = database.collection('hotels');
     const roomCollection = database.collection('rooms');
     const ordersCollection = database.collection('orders');
     const reviewsCollection = database.collection('reviews');
 
-    app.get('/rooms', async (req, res) => {
+    app.get('/hotels', async (req, res) => {
       const { sort, limit } = req.query;
       const query = {};
-      let cursor = roomCollection.find(query);
+      let cursor = hotelCollection.find(query);
       if (sort === 'rating') {
         cursor = cursor.sort({ rating: -1 });
       }
@@ -85,10 +86,34 @@ async function run() {
       const email = req.query.email;
       if (!email) return res.status(400).send({ message: 'Email required' });
       const query = { hr_email: email };
-      const result = await roomCollection.find(query).toArray();
+      const result = await hotelCollection.find(query).toArray();
       res.send(result);
     });
 
+    app.get('/hotel-matching-rooms/:id', async (req, res) => {
+      const id = req.params.id;
+
+      try {
+        const rooms = await roomCollection
+          .find({
+            hotelId: id,
+          })
+          .toArray();
+
+        if (rooms.length === 0) {
+          return res
+            .status(404)
+            .json({ message: 'No rooms found for this hotel' });
+        }
+
+        res.status(200).json(rooms);
+      } catch (error) {
+        console.error('Error fetching rooms:', error);
+        res
+          .status(500)
+          .json({ message: 'Internal Server Error', error: error.message });
+      }
+    });
     app.post('/add-room', async (req, res) => {
       const roomData = req.body;
 
@@ -101,7 +126,7 @@ async function run() {
       const id = req.params.id;
       const query = { _id: new ObjectId(id) };
 
-      const room = await roomCollection.findOne(query);
+      const room = await hotelCollection.findOne(query);
 
       if (!room) {
         return res.status(404).send({ error: 'Room not found' });
@@ -132,7 +157,7 @@ async function run() {
       const updatedDoc = {
         $set: updatedRoom,
       };
-      const result = await roomCollection.updateOne(
+      const result = await hotelCollection.updateOne(
         filter,
         updatedDoc,
         options
@@ -153,7 +178,7 @@ async function run() {
         },
       };
 
-      const result = await roomCollection.updateOne(filter, updatedDoc);
+      const result = await hotelCollection.updateOne(filter, updatedDoc);
       res.send(result);
     });
 
@@ -161,7 +186,7 @@ async function run() {
     app.delete('/room-delete/:id', async (req, res) => {
       const id = req.params.id;
       const query = { _id: new ObjectId(id) };
-      const result = await roomCollection.deleteOne(query);
+      const result = await hotelCollection.deleteOne(query);
       res.send(result);
     });
 
